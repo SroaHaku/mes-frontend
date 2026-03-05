@@ -1,0 +1,33 @@
+/* 全局样式重置 */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body, #app {
+  height: 100%;
+  background-color: #f5f7fa;
+}
+
+/* 表格样式优化 */
+.el-table {
+  margin-top: 16px;
+  border-radius: 4px;
+}
+
+/* 按钮间距 */
+.el-button + .el-button {
+  margin-left: 8px;
+}
+
+/* 表单标签宽度统一 */
+.el-form-item__label {
+  width: 120px !important;
+}
+
+/* 侧边栏菜单激活样式 */
+.el-menu-item.is-active {
+  background-color: #1890ff !important;
+  color: #fff !important;
+}
