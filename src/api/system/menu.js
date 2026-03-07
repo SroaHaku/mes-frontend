@@ -1,6 +1,7 @@
+// @/api/system/menu.js
 import request from '@/utils/request'
 
-// 查询菜单列表
+// 1. 查询菜单列表
 export function getMenuList() {
   return request({
     url: '/sys/menu/list',
@@ -8,10 +9,28 @@ export function getMenuList() {
   })
 }
 
-// 根据用户ID查询菜单树形结构
-export function getMenuTree(userId) {
+// 2. 新增菜单
+export function addMenu(data) {
   return request({
-    url: `/sys/menu/tree/${userId}`,
-    method: 'get'
+    url: '/sys/menu/add',
+    method: 'post',
+    data: data
+  })
+}
+
+// 3. 编辑菜单
+export function updateMenu(data) {
+  return request({
+    url: '/sys/menu/update',
+    method: 'put',
+    data: data
+  })
+}
+
+// 4. 删除菜单
+export function deleteMenu(menuId) {
+  return request({
+    url: `/sys/menu/delete/${menuId}`,
+    method: 'delete'
   })
 }
