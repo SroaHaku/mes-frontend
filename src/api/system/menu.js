@@ -34,3 +34,16 @@ export function deleteMenu(menuId) {
     method: 'delete'
   })
 }
+
+export function getUserMenuTree() {
+  const userId = localStorage.getItem('userId') || 1 // 实际项目中从登录信息中获取
+  return request({
+    url: `/api/sys/menu/tree/${userId}`,
+    method: 'get'
+  })
+}
+
+// 刷新菜单（复用getUserMenuTree）
+export function refreshMenuTree() {
+  return getUserMenuTree()
+}

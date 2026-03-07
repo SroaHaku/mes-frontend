@@ -39,13 +39,14 @@
 
     <!-- 新增/编辑弹窗 -->
     <el-dialog :title="dialogTitle" :visible.sync="dialogVisible" width="600px" :close-on-click-modal="false"
-      :close-on-press-escape="false">
+      :close-on-press-escape="false" @close="resetForm">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="80px" size="mini" :disabled="submitLoading">
         <el-form-item label="上级菜单" prop="parentId">
-          <el-select v-model="form.parentId" placeholder="请选择上级菜单">
-            <el-option label="根菜单" value="0"></el-option>
-            <el-option v-for="menu in menuOptions" :key="menu.id" :label="menu.menuName" :value="menu.id.toString()"
-              :disabled="form.id && menu.id === form.id"></el-option>
+          <!-- 移除导致上下文丢失的key，改用v-if控制渲染 -->
+          <el-select v-model="form.parentId" placeholder="请选择上级菜单" clearable v-if="menuOptions.length >= 0">
+            <el-option label="根菜单" :value="0"></el-option>
+            <el-option v-for="menu in menuOptions" :key="`menu_option_${menu.id}`" :label="menu.menuName"
+              :value="Number(menu.id)" :disabled="!!form.id && Number(menu.id) === Number(form.id)"></el-option>
           </el-select>
         </el-form-item>
         <el-form-item label="菜单名称" prop="menuName">
@@ -53,9 +54,9 @@
         </el-form-item>
         <el-form-item label="菜单类型" prop="menuType">
           <el-radio-group v-model="form.menuType">
-            <el-radio label="0">目录</el-radio>
-            <el-radio label="1">菜单</el-radio>
-            <el-radio label="2">按钮</el-radio>
+            <el-radio :label="0">目录</el-radio>
+            <el-radio :label="1">菜单</el-radio>
+            <el-radio :label="2">按钮</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item label="路由地址" prop="path">
@@ -68,12 +69,12 @@
           <el-input v-model="form.perms" placeholder="请输入权限标识（如：sys:menu:add）"></el-input>
         </el-form-item>
         <el-form-item label="排序" prop="sort">
-          <el-input-number v-model="form.sort" min="0" step="1"></el-input-number>
+          <el-input-number v-model="form.sort" :min="0" :step="1"></el-input-number>
         </el-form-item>
         <el-form-item label="状态" prop="status">
           <el-radio-group v-model="form.status">
-            <el-radio label="1">正常</el-radio>
-            <el-radio label="0">禁用</el-radio>
+            <el-radio :label="1">正常</el-radio>
+            <el-radio :label="0">禁用</el-radio>
           </el-radio-group>
         </el-form-item>
       </el-form>
@@ -88,38 +89,30 @@
 </template>
 
 <script>
-// 引入所有菜单接口
 import { getMenuList, addMenu, updateMenu, deleteMenu } from '@/api/system/menu'
 
 export default {
   name: 'MenuList',
   data() {
     return {
-      // 菜单列表
       menuList: [],
-      // 菜单下拉选项（上级菜单选择）
       menuOptions: [],
-      // 加载状态
       loading: false,
-      // 提交按钮加载状态
       submitLoading: false,
-      // 弹窗相关
       dialogVisible: false,
       dialogTitle: '',
       isAdd: true,
-      // 表单数据
       form: {
         id: '',
-        parentId: '0',
+        parentId: 0,
         menuName: '',
-        menuType: '0',
+        menuType: 0,
         path: '',
         component: '',
         perms: '',
         sort: 0,
-        status: '1'
+        status: 1
       },
-      // 表单校验规则（增强版）
       rules: {
         menuName: [
           { required: true, message: '请输入菜单名称', trigger: 'blur' },
@@ -129,145 +122,117 @@ export default {
           { required: true, message: '请选择菜单类型', trigger: 'change' }
         ],
         path: [
-          { max: 200, message: '路由地址长度不超过200个字符', trigger: 'blur' }
+          { max: 200, message: '路由地址长度不超过200个字符', trigger: 'blur' },
         ],
         component: [
-          { max: 200, message: '组件路径长度不超过200个字符', trigger: 'blur' }
+          { max: 200, message: '组件路径长度不超过200个字符', trigger: 'blur' },
         ],
         perms: [
-          { max: 100, message: '权限标识长度不超过100个字符', trigger: 'blur' }
+          { max: 100, message: '权限标识长度不超过100个字符', trigger: 'blur' },
         ]
       }
     }
   },
   created() {
-    // 页面加载时查询菜单列表
-    this.getMenuData()
+    this.loadMenuData() // 重命名方法，避免和之前的getMenuData混淆
   },
   methods: {
-    /**
-     * 1. 查询菜单列表（核心查询逻辑）
-     */
-    getMenuData() {
+    // 核心修复：加载数据的逻辑拆分，确保数据完全加载后再渲染
+    loadMenuData() {
       this.loading = true
       getMenuList()
         .then(res => {
-          console.log('获取菜单列表成功:', res)
-          // 解构后端返回的标准格式数据（{code:200, data:[]}）
           const menuData = res.data || []
+          console.log('后端返回的原始菜单数据:', menuData)
 
-          // 构建树形结构（表格展示）
+          // 1. 先构建树形结构
           this.menuList = this.buildMenuTree(menuData)
-          // 构建下拉选项（上级菜单选择）
-          this.menuOptions = this.buildMenuOptions(menuData)
+
+          // 2. 构建下拉选项（过滤按钮类型）
+          const options = menuData.filter(menu => {
+            return Number(menu.menuType) !== 2 // 只排除按钮类型
+          })
+          console.log('过滤后的下拉选项:', options)
+
+          // 3. 直接赋值，不使用$nextTick，避免渲染时机问题
+          this.menuOptions = options
         })
         .catch(error => {
           console.error('获取菜单列表失败:', error)
           this.$message.error('获取菜单列表失败！')
         })
         .finally(() => {
-          // 无论成功失败，关闭加载状态
           this.loading = false
         })
     },
 
-    /**
-     * 构建菜单树形结构（用于表格展示）
-     */
     buildMenuTree(menuList) {
       if (!menuList || menuList.length === 0) return []
 
       const menuMap = {}
       const tree = []
 
-      // 1. 所有菜单存入Map，初始化children
+      // 初始化map，给每个菜单添加children属性
       menuList.forEach(menu => {
-        menuMap[menu.id] = {
-          ...menu,
-          children: []
-        }
+        menuMap[menu.id] = { ...menu, children: [] }
       })
 
-      // 2. 构建父子关系
+      // 构建树形结构
       menuList.forEach(menu => {
-        if (menu.parentId === 0 || menu.parentId === '0') {
-          // 顶级菜单
+        const parentId = Number(menu.parentId)
+        if (parentId === 0) {
           tree.push(menuMap[menu.id])
-        } else {
-          // 子菜单：如果父菜单存在则添加，否则作为顶级菜单
-          if (menuMap[menu.parentId]) {
-            menuMap[menu.parentId].children.push(menuMap[menu.id])
-          } else {
-            tree.push(menuMap[menu.id])
-          }
+        } else if (menuMap[parentId]) {
+          menuMap[parentId].children.push(menuMap[menu.id])
         }
       })
 
       return tree
     },
 
-    /**
-     * 构建菜单下拉选项（用于上级菜单选择）
-     */
-    buildMenuOptions(menuList) {
-      if (!menuList || menuList.length === 0) return []
-      // 过滤掉按钮类型（按钮不能作为上级菜单）
-      return menuList.filter(menu => menu.menuType !== 2)
-    },
-
-    /**
-     * 2. 新增菜单（打开弹窗）
-     */
     handleAdd() {
       this.isAdd = true
       this.dialogTitle = '新增菜单'
+      // 打开弹窗前重新加载最新的菜单数据
+      this.loadMenuData()
       // 重置表单
       this.resetForm()
-      // 打开弹窗
-      this.dialogVisible = true
+      // 确保数据加载完成后再打开弹窗
+      this.$nextTick(() => {
+        this.dialogVisible = true
+      })
     },
 
-    /**
-     * 3. 编辑菜单（打开弹窗并回显数据）
-     */
     handleEdit(row) {
       this.isAdd = false
       this.dialogTitle = '编辑菜单'
-      // 重置表单
       this.resetForm()
-      // 回显数据（注意类型转换：后端是数字，前端表单是字符串）
+      // 回显数据，统一转数字
       this.form = {
         id: row.id,
-        parentId: row.parentId.toString(),
+        parentId: Number(row.parentId),
         menuName: row.menuName,
-        menuType: row.menuType.toString(),
+        menuType: Number(row.menuType),
         path: row.path || '',
         component: row.component || '',
         perms: row.perms || '',
-        sort: row.sort || 0,
-        status: row.status.toString()
+        sort: Number(row.sort) || 0,
+        status: Number(row.status)
       }
-      // 打开弹窗
       this.dialogVisible = true
     },
 
-    /**
-     * 4. 删除菜单（带确认提示）
-     */
     handleDelete(row) {
-      // 二次确认
       this.$confirm('确定要删除该菜单吗？删除后无法恢复！', '警告', {
         confirmButtonText: '确定删除',
         cancelButtonText: '取消',
         type: 'warning'
       })
         .then(() => {
-          // 调用删除接口
           deleteMenu(row.id)
             .then(() => {
               this.$message.success('菜单删除成功！')
-              // 重新查询列表
-              this.getMenuData()
+              this.loadMenuData()
             })
             .catch(error => {
               console.error('删除菜单失败:', error)
@@ -279,65 +244,45 @@ export default {
         })
     },
 
-    /**
-     * 5. 提交表单（新增/编辑统一处理）
-     */
     handleSubmit() {
-      // 表单校验
       this.$refs.formRef.validate((valid) => {
         if (valid) {
           this.submitLoading = true
-          // 构造提交数据（类型转换：前端字符串转后端数字）
-          const submitForm = {
-            ...this.form,
-            parentId: Number(this.form.parentId),
-            menuType: Number(this.form.menuType),
-            sort: Number(this.form.sort),
-            status: Number(this.form.status)
-          }
+          const submitForm = { ...this.form }
 
-          // 区分新增/编辑
           const requestPromise = this.isAdd
-            ? addMenu(submitForm)  // 新增
-            : updateMenu(submitForm) // 编辑
+            ? addMenu(submitForm)
+            : updateMenu(submitForm)
 
           requestPromise
             .then(() => {
               this.$message.success(this.isAdd ? '菜单新增成功！' : '菜单编辑成功！')
-              // 关闭弹窗
               this.dialogVisible = false
-              // 重新查询列表
-              this.getMenuData()
+              this.loadMenuData()
             })
             .catch(error => {
               console.error(this.isAdd ? '新增菜单失败:' : '编辑菜单失败:', error)
               this.$message.error((this.isAdd ? '新增' : '编辑') + '菜单失败！' + (error.message || ''))
             })
             .finally(() => {
-              // 关闭提交加载状态
               this.submitLoading = false
             })
         }
       })
     },
 
-    /**
-     * 重置表单（复用逻辑）
-     */
     resetForm() {
-      // 重置表单数据
       this.form = {
         id: '',
-        parentId: '0',
+        parentId: 0,
         menuName: '',
-        menuType: '0',
+        menuType: 0,
         path: '',
         component: '',
         perms: '',
         sort: 0,
-        status: '1'
+        status: 1
       }
-      // 重置表单校验状态
       if (this.$refs.formRef) {
         this.$refs.formRef.resetFields()
       }
@@ -359,5 +304,14 @@ export default {
 
 .dialog-footer {
   text-align: right;
+}
+
+/* 确保下拉选项样式正常 */
+::v-deep .el-select-dropdown__item {
+  color: #333 !important;
+}
+
+::v-deep .el-select-dropdown__item.is-disabled {
+  color: #ccc !important;
 }
 </style>
