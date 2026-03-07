@@ -1,21 +1,20 @@
 module.exports = {
-  // 开发服务器配置（解决跨域）
+  // 开发环境代理配置（核心修改）
   devServer: {
-    port: 9527, // 前端项目端口，避免和后端冲突
-    open: true, // 启动后自动打开浏览器
+    port: 8081, // 前端端口不变
+    open: true,
     proxy: {
       // 匹配所有以 /api 开头的请求
       '/api': {
-        target: process.env.VUE_APP_BASE_API, // 目标后端地址
+        target: 'http://localhost:8080', // 后端地址
         changeOrigin: true, // 开启跨域
         pathRewrite: {
-          '^/api': '' // 去掉请求路径中的 /api 前缀（如果后端没加/api则配置）
+          // 前端请求 /api/xxx → 转发到后端 http://localhost:8080/api/xxx
+          '^/api': '/api' 
         }
       }
     }
   },
-  // 打包配置
-  outputDir: 'dist',
-  assetsDir: 'static',
-  lintOnSave: false // 关闭eslint校验（避免新手被语法报错困扰）
+  productionSourceMap: false,
+  lintOnSave: false // 保留ESLint关闭配置（如果之前加了）
 }

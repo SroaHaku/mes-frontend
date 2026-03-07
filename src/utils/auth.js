@@ -1,15 +1,19 @@
-import Cookies from 'js-cookie'
+/**
+ * 令牌存储工具（localStorage）
+ */
+const TOKEN_KEY = 'mes_token'
 
-const TokenKey = 'mes_token'
-
+// 获取令牌
 export function getToken() {
-  return Cookies.get(TokenKey)
+  return localStorage.getItem(TOKEN_KEY)
 }
 
+// 设置令牌
 export function setToken(token) {
-  return Cookies.set(TokenKey, token, { expires: 1 })
+  return localStorage.setItem(TOKEN_KEY, token)
 }
 
+// 移除令牌
 export function removeToken() {
-  return Cookies.remove(TokenKey)
+  return localStorage.removeItem(TOKEN_KEY)
 }
