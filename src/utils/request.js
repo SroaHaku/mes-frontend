@@ -1,70 +1,51 @@
 import axios from 'axios'
-import { Message, MessageBox } from 'element-ui'
-import store from '@/store'
-import { getToken } from '@/utils/auth'
+import { ElMessage } from 'element-ui'
+
+// ===== 调试日志：确认request.js加载 =====
+console.log('===== request.js 开始执行 =====')
 
 // 创建axios实例
 const service = axios.create({
-  baseURL: process.env.VUE_APP_BASE_API || '/api', // 基础URL
-  timeout: 5000 // 请求超时时间
+  baseURL: '/api', // 匹配你的请求前缀 /api
+  timeout: 5000, // 请求超时时间
+  headers: {
+    'Content-Type': 'application/json;charset=utf-8'
+  }
 })
 
 // 请求拦截器：添加token
 service.interceptors.request.use(
   config => {
-    if (getToken()) {
-      config.headers['Authorization'] = 'Bearer ' + getToken()
+    console.log('===== 请求拦截器：开始 =====', config.url)
+    const token = localStorage.getItem('token')
+    if (token) {
+      config.headers['Authorization'] = `Bearer ${token}`
+      console.log('===== 请求拦截器：添加token =====', token)
     }
+    console.log('===== 请求拦截器：完成 =====')
     return config
   },
   error => {
-    console.error('请求异常：', error)
+    console.error('===== 请求拦截器：错误 =====', error)
     return Promise.reject(error)
   }
 )
 
-// 响应拦截器：统一处理结果
+// 响应拦截器：统一处理返回结果
 service.interceptors.response.use(
   response => {
+    console.log('===== 响应拦截器：开始 =====', response.config.url)
     const res = response.data
-    // 业务成功
-    if (res.code === 200) {
-      return res
-    } else {
-      // 业务失败，提示错误信息
-      Message({
-        message: res.msg || '操作失败',
-        type: 'error',
-        duration: 3 * 1000
-      })
-      return Promise.reject(new Error(res.msg || 'Error'))
-    }
+    console.log('===== 响应拦截器：返回数据 =====', res)
+    return res
   },
   error => {
-    console.error('响应异常：', error)
-    // token过期，跳转登录页
-    if (error.response && error.response.status === 401) {
-      MessageBox.confirm(
-        '登录状态已过期，请重新登录',
-        '提示',
-        {
-          confirmButtonText: '重新登录',
-          cancelButtonText: '取消',
-          type: 'warning'
-        }
-      ).then(() => {
-        store.commit('LOGOUT')
-        location.reload() // 刷新页面，跳转登录
-      })
-    } else {
-      Message({
-        message: error.message || '服务器错误',
-        type: 'error',
-        duration: 3 * 1000
-      })
-    }
+    console.error('===== 响应拦截器：错误 =====', error)
+    ElMessage.error(error.message || '接口请求失败！')
     return Promise.reject(error)
   }
 )
+
+console.log('===== request.js 初始化完成 =====')
 
 export default service

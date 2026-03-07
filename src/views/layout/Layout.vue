@@ -1,34 +1,15 @@
 <template>
   <div class="login-container">
-    <el-form
-      ref="loginForm"
-      :model="loginForm"
-      :rules="loginRules"
-      label-width="80px"
-      class="login-form"
-    >
+    <el-form ref="loginForm" :model="loginForm" :rules="loginRules" label-width="80px" class="login-form">
       <h3 class="title">MES系统登录</h3>
       <el-form-item label="用户名" prop="username">
-        <el-input
-          v-model="loginForm.username"
-          placeholder="请输入用户名"
-          autofocus
-        ></el-input>
+        <el-input v-model="loginForm.username" placeholder="请输入用户名" autofocus></el-input>
       </el-form-item>
       <el-form-item label="密码" prop="password">
-        <el-input
-          type="password"
-          v-model="loginForm.password"
-          placeholder="请输入密码"
-        ></el-input>
+        <el-input type="password" v-model="loginForm.password" placeholder="请输入密码"></el-input>
       </el-form-item>
       <el-form-item>
-        <el-button
-          type="primary"
-          @click="handleLogin"
-          class="login-btn"
-          :loading="loading"
-        >
+        <el-button type="primary" @click="handleLogin" class="login-btn" :loading="loading">
           登录
         </el-button>
       </el-form-item>
@@ -93,6 +74,7 @@ export default {
   align-items: center;
   background-color: #f5f5f5;
 }
+
 .login-form {
   width: 400px;
   padding: 30px;
@@ -100,6 +82,7 @@ export default {
   border-radius: 8px;
   box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
 }
+
 .title {
   text-align: center;
   margin-bottom: 20px;
@@ -107,6 +90,7 @@ export default {
   font-size: 20px;
   font-weight: bold;
 }
+
 .login-btn {
   width: 100%;
 }

@@ -1,113 +1,69 @@
+// src/permission.js
 import router from './router'
 import store from './store'
-import { getUserMenuTree } from '@/api/menu'
-import { ElMessage } from 'element-ui'
+import NProgress from 'nprogress'
+import 'nprogress/nprogress.css'
 
-const whiteList = ['/login', '/404']
+NProgress.configure({ showSpinner: false })
+
+// 白名单：不需要权限即可访问
+const whiteList = ['/login', '/404', '/500'] 
+
+// 标记是否已添加过动态路由，防止每次跳转都重复添加
+let hasAddedRoutes = false
 
 router.beforeEach(async (to, from, next) => {
-  const hasToken = localStorage.getItem('token')
-  
+  NProgress.start()
+
+  // 1. 判断是否有 Token
+  const hasToken = store.getters.token
+  console.log('===== permission.js: hasToken =', hasToken)
   if (hasToken) {
+    // 2. 已登录，但访问登录页 -> 跳首页
     if (to.path === '/login') {
-      next({ path: '/home' })
-    } else {
-      const hasMenus = store.getters['menu/menuList'] && store.getters['menu/menuList'].length > 0
-      if (hasMenus) {
-        next()
-      } else {
-        try {
-          // 1. 从后端获取菜单树
-          const res = await getUserMenuTree()
-          const menuList = res.data || []
-          
-          // 2. 构建树形结构（适配你后端返回的扁平数组）
-          const menuTree = buildMenuTree(menuList)
-          
-          // 3. 存入 Vuex，供侧边栏渲染
-          store.commit('menu/SET_MENU_LIST', menuTree)
-          
-          // 4. 转换为路由规则，动态添加
-          const routes = convertMenuToRoutes(menuTree).filter(route => {
-            return route.path !== 'home' // 跳过静态首页，避免重复
-          })
-          
-          routes.forEach(route => {
-            try {
-              router.addRoute('Layout', route)
-            } catch (e) {
-              console.warn('路由已存在:', route.path)
-            }
-          })
-          
-          // 5. 确保路由添加完成后跳转
-          next({ ...to, replace: true })
-        } catch (error) {
-          console.error('菜单加载失败:', error)
-          localStorage.removeItem('token')
-          ElMessage.error('菜单加载失败，请重新登录')
-          next(`/login?redirect=${to.path || '/home'}`)
-        }
-      }
+      next({ path: '/' })
+      NProgress.done()
+      return
+    }
+
+    // 3. 判断是否已生成过动态路由
+    if (hasAddedRoutes) {
+      next()
+      return
+    }
+
+    try {
+      // 4. 获取用户信息并生成路由 (调用 Store Action)
+      // 这里假设 store.dispatch('permission/generateRoutes') 内部会 addRoutes
+      await store.dispatch('permission/generateRoutes')
+      
+      hasAddedRoutes = true
+      
+      // 5. 关键：添加路由后，必须重新触发一次导航
+      // replace: true 防止历史记录堆积
+      next({ ...to, replace: true })
+      
+    } catch (error) {
+      // 6. 获取路由失败（如 Token 过期、接口报错）-> 清空 Token 跳登录
+      console.error(error)
+      await store.dispatch('user/resetToken') // 假设你有这个 action
+      hasAddedRoutes = false
+      next(`/login?redirect=${to.path}`)
+      NProgress.done()
     }
   } else {
-    if (whiteList.includes(to.path)) {
+    // 7. 未登录
+    if (whiteList.indexOf(to.path) !== -1) {
+      // 在白名单，直接放行
       next()
     } else {
-      next(`/login?redirect=${to.path || '/home'}`)
+      // 不在白名单，强制跳登录
+      next(`/login?redirect=${to.path}`)
+      NProgress.done()
     }
   }
 })
 
-// 构建菜单树形结构（适配你后端返回的 children: null）
-function buildMenuTree(menuList) {
-  const menuMap = new Map()
-  const rootMenus = []
-  
-  menuList.forEach(menu => {
-    menu.children = menu.children || []
-    menuMap.set(menu.id, menu)
-  })
-  
-  menuList.forEach(menu => {
-    if (menu.parentId === 0) {
-      rootMenus.push(menu)
-    } else {
-      const parent = menuMap.get(menu.parentId)
-      if (parent) {
-        parent.children.push(menu)
-      }
-    }
-  })
-  
-  return rootMenus
-}
-
-// 转换菜单为 Vue Router 路由规则
-function convertMenuToRoutes(menuTree) {
-  const routes = []
-  
-  function recursion(menus) {
-    const res = []
-    menus.forEach(menu => {
-      if (menu.menuType === 0 || menu.menuType === 1) {
-        const route = {
-          path: menu.path,
-          name: `menu_${menu.id}`,
-          meta: { title: menu.menuName },
-          component: menu.menuType === 0 
-            ? () => import('@/layout/Layout.vue') 
-            : () => import(`@/views/${menu.component}.vue`)
-        }
-        
-        if (menu.children && menu.children.length > 0) {
-          route.children = recursion(menu.children)
-        }
-        res.push(route)
-      }
-    })
-    return res
-  }
-  
-  return recursion(menuTree)
-}
+router.afterEach(() => {
+  NProgress.done()
+})
