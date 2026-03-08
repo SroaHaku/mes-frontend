@@ -1,69 +1,83 @@
-// src/permission.js
 import router from './router'
 import store from './store'
+import { getToken } from '@/utils/auth'
 import NProgress from 'nprogress'
 import 'nprogress/nprogress.css'
 
 NProgress.configure({ showSpinner: false })
 
-// 白名单：不需要权限即可访问
-const whiteList = ['/login', '/404', '/500'] 
+const whiteList = ['/login', '/auth-redirect', '/bind', '/register']
 
-// 标记是否已添加过动态路由，防止每次跳转都重复添加
-let hasAddedRoutes = false
+let isGeneratingRoutes = false
 
 router.beforeEach(async (to, from, next) => {
+  console.log('[Permission] 路由守卫触发:', {
+    from: from.path,
+    to: to.path,
+    hasToken: !!getToken(),
+    hasRoutes: store.getters.routes && store.getters.routes.length > 0
+  })
+  
   NProgress.start()
+  document.title = to.meta.title || 'MES 系统'
 
-  // 1. 判断是否有 Token
-  const hasToken = store.getters.token
-  console.log('===== permission.js: hasToken =', hasToken)
+  const hasToken = getToken()
+
   if (hasToken) {
-    // 2. 已登录，但访问登录页 -> 跳首页
     if (to.path === '/login') {
-      next({ path: '/' })
+      next({ path: '/', replace: true })
       NProgress.done()
-      return
-    }
-
-    // 3. 判断是否已生成过动态路由
-    if (hasAddedRoutes) {
-      next()
-      return
-    }
-
-    try {
-      // 4. 获取用户信息并生成路由 (调用 Store Action)
-      // 这里假设 store.dispatch('permission/generateRoutes') 内部会 addRoutes
-      await store.dispatch('permission/generateRoutes')
+    } else {
+      const hasRoutes = store.getters.routes && store.getters.routes.length > 0
       
-      hasAddedRoutes = true
-      
-      // 5. 关键：添加路由后，必须重新触发一次导航
-      // replace: true 防止历史记录堆积
-      next({ ...to, replace: true })
-      
-    } catch (error) {
-      // 6. 获取路由失败（如 Token 过期、接口报错）-> 清空 Token 跳登录
-      console.error(error)
-      await store.dispatch('user/resetToken') // 假设你有这个 action
-      hasAddedRoutes = false
-      next(`/login?redirect=${to.path}`)
-      NProgress.done()
+      if (hasRoutes) {
+        console.log('[Permission] 路由已生成，直接放行')
+        next()
+      } else if (isGeneratingRoutes) {
+        setTimeout(() => {
+          next({ ...to, replace: true })
+        }, 100)
+      } else {
+        console.log('[Permission] 开始生成动态路由...')
+        isGeneratingRoutes = true
+        
+        try {
+          await store.dispatch('GenerateRoutes')
+          isGeneratingRoutes = false
+          
+          console.log('[Permission] 路由生成完成，放行')
+          next()
+        } catch (error) {
+          console.error('[Permission] 路由生成失败:', error)
+          isGeneratingRoutes = false
+          await store.dispatch('LogOut')
+          next(`/login?redirect=${to.path}`)
+          NProgress.done()
+        }
+      }
     }
   } else {
-    // 7. 未登录
     if (whiteList.indexOf(to.path) !== -1) {
-      // 在白名单，直接放行
       next()
     } else {
-      // 不在白名单，强制跳登录
       next(`/login?redirect=${to.path}`)
       NProgress.done()
     }
   }
 })
 
+// ✅ 新增：捕获全局导航错误
+router.onError((error) => {
+  // 忽略导航取消错误
+  if (error.message.includes('Navigation cancelled') || 
+      error.message.includes('NavigationDuplicated')) {
+    console.log('[Permission] 忽略导航取消错误')
+    return
+  }
+  console.error('[Permission] 路由错误:', error)
+})
+
 router.afterEach(() => {
+  console.log('[Permission] 导航完成:', router.currentRoute.path)
   NProgress.done()
 })

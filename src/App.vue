@@ -1,21 +1,25 @@
+<!-- src/App.vue -->
 <template>
   <div id="app">
-    <!-- 只保留router-view，其他内容暂时注释 -->
-    <router-view></router-view>
+    <router-view />
   </div>
 </template>
 
 <script>
 export default {
-  name: 'App'
+  name: 'App',
+  // 不要写 setup()
+  // 不要 import { useStore } from 'vuex'
+  data() {
+    return {}
+  },
+  mounted() {
+    // 如果需要初始化逻辑，放在这里
+    // console.log('App mounted')
+  }
 }
 </script>
 
 <style>
-#app {
-  font-family: Avenir, Helvetica, Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  color: #2c3e50;
-}
+/* 全局样式 */
 </style>

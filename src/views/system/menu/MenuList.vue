@@ -89,7 +89,7 @@
 </template>
 
 <script>
-import { getMenuList, addMenu, updateMenu, deleteMenu } from '@/api/system/menu'
+import { getMenuList, addMenu, updateMenu, deleteMenu } from '@/api/menu'
 
 export default {
   name: 'MenuList',

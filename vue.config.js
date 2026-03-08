@@ -1,20 +1,16 @@
-module.exports = {
-  // 开发环境代理配置（核心修改）
+const { defineConfig } = require('@vue/cli-service')
+module.exports = defineConfig({
+  transpileDependencies: true,
+  // 配置代理解决跨域
   devServer: {
-    port: 8081, // 前端端口不变
-    open: true,
     proxy: {
-      // 匹配所有以 /api 开头的请求
       '/api': {
-        target: 'http://localhost:8080', // 后端地址
-        changeOrigin: true, // 开启跨域
+        target: 'http://localhost:8080',
+        changeOrigin: true,
         pathRewrite: {
-          // 前端请求 /api/xxx → 转发到后端 http://localhost:8080/api/xxx
-          '^/api': '/api' 
+          '^/api': '/api'
         }
       }
     }
-  },
-  productionSourceMap: false,
-  lintOnSave: false // 保留ESLint关闭配置（如果之前加了）
-}
+  }
+})

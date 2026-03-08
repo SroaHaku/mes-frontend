@@ -1,5 +1,5 @@
-// @/api/system/menu.js
 import request from '@/utils/request'
+import store from '@/store' // 引入 Vuex 获取用户信息
 
 // 1. 查询菜单列表
 export function getMenuList() {
@@ -36,9 +36,11 @@ export function deleteMenu(menuId) {
 }
 
 export function getUserMenuTree() {
-  const userId = localStorage.getItem('userId') || 1 // 实际项目中从登录信息中获取
+  // 从 Vuex 获取 userId（不再依赖 localStorage）
+  const userId = store.getters.userInfo.id || 1 
   return request({
-    url: `/api/sys/menu/tree/${userId}`,
+    // 移除多余的 /api 前缀（和其他接口保持一致）
+    url: `/sys/menu/tree/${userId}`,
     method: 'get'
   })
 }

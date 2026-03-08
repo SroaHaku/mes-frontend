@@ -1,51 +1,71 @@
 import axios from 'axios'
-import { ElMessage } from 'element-ui'
+import store from '@/store'
+import { MessageBox, Message } from 'element-ui'
 
-// ===== 调试日志：确认request.js加载 =====
-console.log('===== request.js 开始执行 =====')
-
-// 创建axios实例
+// 创建 axios 实例
 const service = axios.create({
-  baseURL: '/api', // 匹配你的请求前缀 /api
-  timeout: 5000, // 请求超时时间
-  headers: {
-    'Content-Type': 'application/json;charset=utf-8'
-  }
+  baseURL: process.env.VUE_APP_BASE_API, // 基础路径
+  timeout: 5000 // 超时时间
 })
 
-// 请求拦截器：添加token
+// 请求拦截器：安全获取 token
 service.interceptors.request.use(
   config => {
-    console.log('===== 请求拦截器：开始 =====', config.url)
-    const token = localStorage.getItem('token')
+    // 安全访问：先判断 store.getters.token 是否存在
+    const token = store.getters.token
     if (token) {
+      // 给请求头添加 token（根据后端要求调整字段名，如 Authorization/Bearer）
       config.headers['Authorization'] = `Bearer ${token}`
-      console.log('===== 请求拦截器：添加token =====', token)
     }
-    console.log('===== 请求拦截器：完成 =====')
     return config
   },
   error => {
-    console.error('===== 请求拦截器：错误 =====', error)
+    console.error('请求拦截器错误：', error)
     return Promise.reject(error)
   }
 )
 
-// 响应拦截器：统一处理返回结果
+// 响应拦截器：处理 token 失效
 service.interceptors.response.use(
   response => {
-    console.log('===== 响应拦截器：开始 =====', response.config.url)
     const res = response.data
-    console.log('===== 响应拦截器：返回数据 =====', res)
-    return res
+    // 假设后端返回 code !== 200 为错误
+    if (res.code !== 200) {
+      Message({
+        message: res.msg || '请求失败',
+        type: 'error',
+        duration: 5 * 1000
+      })
+      // token 失效场景（根据后端码值调整）
+      if (res.code === 401) {
+        MessageBox.confirm(
+          '登录状态已失效，请重新登录',
+          '确认退出',
+          {
+            confirmButtonText: '重新登录',
+            cancelButtonText: '取消',
+            type: 'warning'
+          }
+        ).then(() => {
+          store.dispatch('FedLogOut').then(() => {
+            location.reload() // 刷新页面重新登录
+          })
+        })
+      }
+      return Promise.reject(new Error(res.msg || 'Error'))
+    } else {
+      return res
+    }
   },
   error => {
-    console.error('===== 响应拦截器：错误 =====', error)
-    ElMessage.error(error.message || '接口请求失败！')
+    console.error('响应拦截器错误：', error)
+    Message({
+      message: error.message || '请求失败',
+      type: 'error',
+      duration: 5 * 1000
+    })
     return Promise.reject(error)
   }
 )
-
-console.log('===== request.js 初始化完成 =====')
 
 export default service

@@ -9,6 +9,14 @@ export function login(loginForm) {
   })
 }
 
+// 用户退出
+export function logout() {
+  return request({
+    url: '/sys/user/logout',
+    method: 'post'
+  })
+}
+
 // 查询用户详情
 export function getUserInfo(id) {
   return request({

@@ -1,26 +1,34 @@
 <template>
   <div class="dashboard-container">
-    <el-card class="box-card">
-      <div slot="header" class="clearfix">
-        <span>MES系统首页</span>
-      </div>
-      <div class="text item">
-        <h2>欢迎使用企业级MES系统</h2>
-        <p>当前用户：{{ userInfo.realName || userInfo.username }}</p>
-        <p>系统版本：v1.0.0</p>
-      </div>
+    <el-card>
+      <div class="dashboard-title">欢迎使用MES系统</div>
+      <el-row :gutter="20">
+        <el-col :span="8">
+          <div class="dashboard-stat">
+            <span class="stat-value">100+</span>
+            <span class="stat-name">用户总数</span>
+          </div>
+        </el-col>
+        <el-col :span="8">
+          <div class="dashboard-stat">
+            <span class="stat-value">50+</span>
+            <span class="stat-name">菜单总数</span>
+          </div>
+        </el-col>
+        <el-col :span="8">
+          <div class="dashboard-stat">
+            <span class="stat-value">10+</span>
+            <span class="stat-name">角色总数</span>
+          </div>
+        </el-col>
+      </el-row>
     </el-card>
   </div>
 </template>
 
 <script>
-import { mapGetters } from 'vuex'
-
 export default {
-  name: 'Dashboard',
-  computed: {
-    ...mapGetters(['userInfo'])
-  }
+  name: 'AppDashboard' // 修复：组件名改为多单词
 }
 </script>
 
@@ -28,20 +36,30 @@ export default {
 .dashboard-container {
   padding: 20px;
 }
-.box-card {
-  height: 400px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
+
+.dashboard-title {
+  font-size: 18px;
+  margin-bottom: 20px;
+  color: #333;
 }
-.text {
-  font-size: 16px;
-  color: #666;
+
+.dashboard-stat {
+  background-color: #f8f9fa;
+  padding: 20px;
+  border-radius: 4px;
   text-align: center;
 }
-.text h2 {
+
+.stat-value {
+  font-size: 24px;
+  font-weight: bold;
   color: #1989fa;
-  margin-bottom: 20px;
+  display: block;
+}
+
+.stat-name {
+  font-size: 14px;
+  color: #666;
+  margin-top: 10px;
 }
 </style>
