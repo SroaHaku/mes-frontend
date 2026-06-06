@@ -97,6 +97,7 @@ export default {
     return {
       menuList: [],
       menuOptions: [],
+      flatMenuList: [],  // 完整扁平菜单列表，供重复校验使用
       loading: false,
       submitLoading: false,
       dialogVisible: false,
@@ -112,23 +113,36 @@ export default {
         perms: '',
         sort: 0,
         status: 1
-      },
-      rules: {
+      }
+    }
+  },
+  computed: {
+    rules() {
+      const vm = this
+      return {
         menuName: [
           { required: true, message: '请输入菜单名称', trigger: 'blur' },
-          { min: 1, max: 50, message: '菜单名称长度在1~50个字符之间', trigger: 'blur' }
+          { min: 1, max: 50, message: '菜单名称长度在1~50个字符之间', trigger: 'blur' },
+          { validator: vm.validateMenuNameUnique, trigger: 'blur' }
         ],
         menuType: [
           { required: true, message: '请选择菜单类型', trigger: 'change' }
         ],
         path: [
+          { required: true, message: '请输入路由地址', trigger: 'blur' },
           { max: 200, message: '路由地址长度不超过200个字符', trigger: 'blur' },
+          { validator: vm.validatePathUnique, trigger: 'blur' }
         ],
         component: [
-          { max: 200, message: '组件路径长度不超过200个字符', trigger: 'blur' },
+          { required: true, message: '请输入组件路径', trigger: 'blur' },
+          { max: 200, message: '组件路径长度不超过200个字符', trigger: 'blur' }
         ],
         perms: [
-          { max: 100, message: '权限标识长度不超过100个字符', trigger: 'blur' },
+          { max: 100, message: '权限标识长度不超过100个字符', trigger: 'blur' }
+        ],
+        sort: [
+          { required: true, message: '请输入排序', trigger: 'blur' },
+          { validator: vm.validateSortUnique, trigger: 'blur' }
         ]
       }
     }
@@ -140,25 +154,25 @@ export default {
     // 核心修复：加载数据的逻辑拆分，确保数据完全加载后再渲染
     loadMenuData() {
       this.loading = true
-      getMenuList()
+      return getMenuList()
         .then(res => {
           const menuData = res.data || []
-          console.log('后端返回的原始菜单数据:', menuData)
 
-          // 1. 先构建树形结构
+          // 1. 保存完整扁平列表，供重复校验使用
+          this.flatMenuList = menuData
+
+          // 2. 先构建树形结构
           this.menuList = this.buildMenuTree(menuData)
 
-          // 2. 构建下拉选项（过滤按钮类型）
+          // 3. 构建下拉选项（仅显示目录类型，因为只有目录能有下级菜单）
           const options = menuData.filter(menu => {
-            return Number(menu.menuType) !== 2 // 只排除按钮类型
+            return Number(menu.menuType) === 0
           })
-          console.log('过滤后的下拉选项:', options)
 
-          // 3. 直接赋值，不使用$nextTick，避免渲染时机问题
+          // 4. 直接赋值，不使用$nextTick，避免渲染时机问题
           this.menuOptions = options
         })
-        .catch(error => {
-          console.error('获取菜单列表失败:', error)
+        .catch(() => {
           this.$message.error('获取菜单列表失败！')
         })
         .finally(() => {
@@ -187,20 +201,27 @@ export default {
         }
       })
 
+      // 递归对每个节点的子节点按sort升序排列
+      const sortChildren = (nodes) => {
+        nodes.sort((a, b) => (a.sort || 0) - (b.sort || 0))
+        nodes.forEach(node => {
+          if (node.children && node.children.length > 0) {
+            sortChildren(node.children)
+          }
+        })
+      }
+      sortChildren(tree)
+
       return tree
     },
 
-    handleAdd() {
+    async handleAdd() {
       this.isAdd = true
       this.dialogTitle = '新增菜单'
-      // 打开弹窗前重新加载最新的菜单数据
-      this.loadMenuData()
-      // 重置表单
       this.resetForm()
-      // 确保数据加载完成后再打开弹窗
-      this.$nextTick(() => {
-        this.dialogVisible = true
-      })
+      // 等待数据加载完成，确保 flatMenuList 已填充，校验器可用
+      await this.loadMenuData()
+      this.dialogVisible = true
     },
 
     handleEdit(row) {
@@ -259,9 +280,11 @@ export default {
               this.$message.success(this.isAdd ? '菜单新增成功！' : '菜单编辑成功！')
               this.dialogVisible = false
               this.loadMenuData()
+              // 重新生成路由，实现动态加载
+              this.$store.dispatch('GenerateRoutes').catch(() => {
+              })
             })
             .catch(error => {
-              console.error(this.isAdd ? '新增菜单失败:' : '编辑菜单失败:', error)
               this.$message.error((this.isAdd ? '新增' : '编辑') + '菜单失败！' + (error.message || ''))
             })
             .finally(() => {
@@ -285,6 +308,63 @@ export default {
       }
       if (this.$refs.formRef) {
         this.$refs.formRef.resetFields()
+      }
+    },
+
+    // ==================== 校验辅助方法 ====================
+
+    /**
+     * 获取指定 parentId 下的所有兄弟菜单（不含自身）
+     */
+    getSiblings(parentId) {
+      const pid = Number(parentId)
+      return this.flatMenuList.filter(m => {
+        const mParentId = Number(m.parentId)
+        const mId = Number(m.id)
+        const formId = this.form.id ? Number(this.form.id) : null
+        return mParentId === pid && mId !== formId
+      })
+    },
+
+    /**
+     * 校验菜单名称唯一性：同一上级菜单下，菜单名称不能重复
+     */
+    validateMenuNameUnique(rule, value, callback) {
+      if (!value) return callback()
+      const siblings = this.getSiblings(this.form.parentId)
+      const duplicate = siblings.find(m => m.menuName === value.trim())
+      if (duplicate) {
+        callback(new Error(`菜单名称"${value}"已在同级菜单中存在`))
+      } else {
+        callback()
+      }
+    },
+
+    /**
+     * 校验路由地址唯一性：同一上级菜单下，路由地址不能重复
+     */
+    validatePathUnique(rule, value, callback) {
+      if (!value) return callback()
+      const siblings = this.getSiblings(this.form.parentId)
+      const duplicate = siblings.find(m => m.path === value.trim())
+      if (duplicate) {
+        callback(new Error(`路由地址"${value}"已在同级菜单中存在`))
+      } else {
+        callback()
+      }
+    },
+
+    /**
+     * 校验排序唯一性：同一上级菜单下，排序不能相同
+     */
+    validateSortUnique(rule, value, callback) {
+      if (value === null || value === undefined || value === '') return callback()
+      const siblings = this.getSiblings(this.form.parentId)
+      const duplicate = siblings.find(m => Number(m.sort) === Number(value))
+      if (duplicate) {
+        callback(new Error(`排序号"${value}"已在同级菜单中存在（${duplicate.menuName}）`))
+      } else {
+        callback()
       }
     }
   }

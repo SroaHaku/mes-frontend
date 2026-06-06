@@ -8,49 +8,35 @@ NProgress.configure({ showSpinner: false })
 
 const whiteList = ['/login', '/auth-redirect', '/bind', '/register']
 
-let isGeneratingRoutes = false
-
 router.beforeEach(async (to, from, next) => {
-  console.log('[Permission] 路由守卫触发:', {
-    from: from.path,
-    to: to.path,
-    hasToken: !!getToken(),
-    hasRoutes: store.getters.routes && store.getters.routes.length > 0
-  })
-  
   NProgress.start()
-  document.title = to.meta.title || 'MES 系统'
-
-  const hasToken = getToken()
+  const token = getToken()
+  console.log('路由守卫检查token:', token)
+  const hasToken = token && token !== ''
+  console.log('hasToken:', hasToken)
 
   if (hasToken) {
     if (to.path === '/login') {
+      // 已登录用户访问登录页，重定向到首页
       next({ path: '/', replace: true })
       NProgress.done()
     } else {
       const hasRoutes = store.getters.routes && store.getters.routes.length > 0
-      
+
       if (hasRoutes) {
-        console.log('[Permission] 路由已生成，直接放行')
         next()
-      } else if (isGeneratingRoutes) {
-        setTimeout(() => {
-          next({ ...to, replace: true })
-        }, 100)
       } else {
-        console.log('[Permission] 开始生成动态路由...')
-        isGeneratingRoutes = true
-        
+        // permission.js 中的生成路由部分
         try {
           await store.dispatch('GenerateRoutes')
-          isGeneratingRoutes = false
-          
-          console.log('[Permission] 路由生成完成，放行')
-          next()
-        } catch (error) {
-          console.error('[Permission] 路由生成失败:', error)
-          isGeneratingRoutes = false
-          await store.dispatch('LogOut')
+
+          // 路由生成完成后，导航到用户原本想要访问的路径
+          next({ ...to, replace: true })
+
+        }
+        catch (error) {
+          console.error('路由生成错误:', error)
+          // 不清除token，只重定向到登录页
           next(`/login?redirect=${to.path}`)
           NProgress.done()
         }
@@ -66,18 +52,15 @@ router.beforeEach(async (to, from, next) => {
   }
 })
 
-// ✅ 新增：捕获全局导航错误
 router.onError((error) => {
-  // 忽略导航取消错误
-  if (error.message.includes('Navigation cancelled') || 
-      error.message.includes('NavigationDuplicated')) {
-    console.log('[Permission] 忽略导航取消错误')
+  if (error.message.includes('Navigation cancelled') ||
+    error.message.includes('NavigationDuplicated') ||
+    error.message.includes('Redirected')) {
     return
   }
-  console.error('[Permission] 路由错误:', error)
 })
 
-router.afterEach(() => {
-  console.log('[Permission] 导航完成:', router.currentRoute.path)
+router.afterEach((to, from) => {
+  console.log('路由导航完成，from:', from.path, 'to:', to.path)
   NProgress.done()
 })

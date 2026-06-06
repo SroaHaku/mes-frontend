@@ -48,9 +48,18 @@ export default {
   },
   methods: {
     handleLogout() {
-      this.$store.dispatch('LogOut').then(() => {
-        this.$router.push('/login')
-      })
+      this.$confirm('确认退出登录吗？', '提示', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }).then(() => {
+        this.$store.dispatch('LogOut').then(() => {
+          this.$router.replace({ path: '/login' }).catch(() => {})
+        }).catch(() => {
+          this.$store.commit('RESET_STATE')
+          this.$router.replace({ path: '/login' })
+        })
+      }).catch(() => {})
     }
   }
 }

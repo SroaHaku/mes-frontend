@@ -1,7 +1,7 @@
 // src/store/modules/permission.js
 import { getMenuList } from '@/api/menu' // 修改为你实际的 API 路径
 import { listToTree, generateRoutes } from '@/utils/routerHelper'
-import router from '@/router'
+import router, { constantRoutes } from '@/router'
 
 const state = {
   routes: [],
@@ -38,6 +38,13 @@ const actions = {
           // 生成路由配置
           const asyncRoutes = generateRoutes(menus)
           commit('SET_ROUTES', asyncRoutes)
+          
+          // 重置路由，避免重复添加
+          const newRouter = new Router({
+            mode: 'history',
+            routes: constantRoutes
+          })
+          router.matcher = newRouter.matcher
           
           // 动态添加路由 (Vue Router 3 使用 addRoutes)
           // 注意：这里假设 router/index.js 中有一个 name 为 'Layout' 的主路由

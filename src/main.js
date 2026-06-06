@@ -10,19 +10,24 @@ Vue.use(ElementUI)
 
 Vue.config.productionTip = false
 
-// ✅ 新增：全局错误处理
+// 全局错误处理
 Vue.config.errorHandler = function (err, vm, info) {
-  // 忽略导航取消错误
-  if (err.message && err.message.includes('Navigation cancelled')) {
-    console.log('[Global] 忽略导航取消错误')
+  if (err.message && (
+    err.message.includes('Navigation cancelled') || 
+    err.message.includes('NavigationDuplicated') ||
+    err.message.includes('Redirected')
+  )) {
     return
   }
   console.error('[Global] 错误:', err, info)
 }
 
-new Vue({
+const app = new Vue({
   el: '#app',
   router,
   store,
   render: h => h(App)
 })
+
+// ✅ 暴露到全局方便调试
+window.app = app

@@ -87,7 +87,7 @@ export default {
     },
     // 删除用户（实际使用 $row.id）
     handleDelete(userId) {
-      console.log('准备删除用户，ID：', userId)
+      console.log('准备编辑用户，ID：', userId)
       // 可后续添加删除逻辑，如确认弹窗、请求接口等
     }
   }

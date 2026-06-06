@@ -9,12 +9,8 @@ export function login(loginForm) {
   })
 }
 
-// 用户退出
 export function logout() {
-  return request({
-    url: '/sys/user/logout',
-    method: 'post'
-  })
+  return Promise.resolve({ code: 200, msg: '退出成功' })
 }
 
 // 查询用户详情

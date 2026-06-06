@@ -3,9 +3,16 @@ import store from '@/store' // 引入 Vuex 获取用户信息
 
 // 1. 查询菜单列表
 export function getMenuList() {
+  console.log('开始获取菜单列表...')
   return request({
     url: '/sys/menu/list',
     method: 'get'
+  }).then(res => {
+    console.log('获取菜单列表成功:', res)
+    return res
+  }).catch(error => {
+    console.error('获取菜单列表失败:', error)
+    return Promise.reject(error)
   })
 }
 

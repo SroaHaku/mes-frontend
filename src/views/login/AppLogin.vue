@@ -1,3 +1,4 @@
+<!-- src/views/login/AppLogin.vue -->
 <template>
   <div class="login-container">
     <el-card class="login-card">
@@ -38,12 +39,8 @@ export default {
         password: ''
       },
       loginRules: {
-        username: [
-          { required: true, message: '请输入用户名', trigger: 'blur' }
-        ],
-        password: [
-          { required: true, message: '请输入密码', trigger: 'blur' }
-        ]
+        username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
+        password: [{ required: true, message: '请输入密码', trigger: 'blur' }]
       },
       loading: false
     }
@@ -53,25 +50,19 @@ export default {
       this.$refs.loginForm.validate(valid => {
         if (valid) {
           this.loading = true
-          console.log('[Login] 开始登录...')
           
           this.$store.dispatch('Login', this.loginForm).then(() => {
-            console.log('[Login] 登录成功')
             this.$message.success('登录成功！')
-            
-            const redirect = this.$route.query.redirect || '/dashboard'
-            
-            setTimeout(() => {
-              this.$router.replace({ path: redirect }).catch(err => {
-                if (!err.message.includes('Navigation cancelled')) {
-                  console.error('[Login] 跳转失败:', err)
-                }
-              })
-            }, 200)
-            
             this.loading = false
+            // 检查token是否被正确存储
+            const token = sessionStorage.getItem('mes_token')
+            console.log('登录成功后token:', token)
+            // 登录成功后强制跳转到dashboard页面
+            setTimeout(() => {
+              console.log('跳转前token:', sessionStorage.getItem('mes_token'))
+              window.location.href = '/dashboard'
+            }, 1000)
           }).catch(error => {
-            console.error('[Login] 登录失败:', error)
             this.$message.error(error.message || '登录失败')
             this.loading = false
           })
@@ -90,23 +81,19 @@ export default {
   height: 100vh;
   background-color: #f5f5f5;
 }
-
 .login-card {
   width: 400px;
   box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
 }
-
 .login-title {
   text-align: center;
   font-size: 20px;
   margin-bottom: 20px;
   color: #1989fa;
 }
-
 .login-form {
   padding: 0 20px 20px;
 }
-
 .login-btn {
   width: 100%;
 }
