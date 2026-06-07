@@ -69,8 +69,19 @@ export default {
 .app-layout {
   height: 100vh;
 }
+/* 外层 el-container 撑满布局高度 */
+.app-layout > .el-container {
+  height: 100%;
+}
 .el-aside {
   background-color: #304156;
+  height: 100%;
+  overflow-y: auto;
+}
+/* 侧边栏菜单撑满 aside 高度 */
+.el-aside .el-menu {
+  height: 100%;
+  border-right: none;
 }
 .el-header {
   display: flex;

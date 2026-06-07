@@ -1,6 +1,5 @@
 import request from '@/utils/request'
 
-// 用户登录
 export function login(loginForm) {
   return request({
     url: '/sys/user/login',
@@ -13,7 +12,6 @@ export function logout() {
   return Promise.resolve({ code: 200, msg: '退出成功' })
 }
 
-// 查询用户详情
 export function getUserInfo(id) {
   return request({
     url: `/sys/user/${id}`,
@@ -21,7 +19,14 @@ export function getUserInfo(id) {
   })
 }
 
-// 新增用户
+export function getUserList(params) {
+  return request({
+    url: '/sys/user/list',
+    method: 'get',
+    params
+  })
+}
+
 export function addUser(data) {
   return request({
     url: '/sys/user',
@@ -30,7 +35,6 @@ export function addUser(data) {
   })
 }
 
-// 修改用户
 export function updateUser(data) {
   return request({
     url: '/sys/user',
@@ -39,10 +43,31 @@ export function updateUser(data) {
   })
 }
 
-// 删除用户
 export function deleteUser(id) {
   return request({
     url: `/sys/user/${id}`,
     method: 'delete'
+  })
+}
+
+export function assignUserRole(userId, roleIds) {
+  return request({
+    url: `/sys/user/assignRole/${userId}`,
+    method: 'post',
+    data: roleIds
+  })
+}
+
+export function getUserRoleIds(userId) {
+  return request({
+    url: `/sys/user/roleIds/${userId}`,
+    method: 'get'
+  })
+}
+
+export function getRoleList() {
+  return request({
+    url: '/sys/user/roleList',
+    method: 'get'
   })
 }

@@ -89,6 +89,17 @@ function buildMenus(menuList) {
     }
   })
 
+  // 递归对每个节点的子节点按sort升序排列，确保侧边栏菜单顺序与菜单管理一致
+  const sortChildren = (nodes) => {
+    nodes.sort((a, b) => (a.sort || 0) - (b.sort || 0))
+    nodes.forEach(node => {
+      if (node.children && node.children.length > 0) {
+        sortChildren(node.children)
+      }
+    })
+  }
+  sortChildren(rootMenus)
+
   return rootMenus
 }
 // src/store/index.js

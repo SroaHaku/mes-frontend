@@ -118,20 +118,20 @@ export default {
   },
   computed: {
     rules() {
-      const vm = this
       return {
+        parentId: [
+          { required: true, message: '请选择上级菜单', trigger: 'change' }
+        ],
         menuName: [
           { required: true, message: '请输入菜单名称', trigger: 'blur' },
-          { min: 1, max: 50, message: '菜单名称长度在1~50个字符之间', trigger: 'blur' },
-          { validator: vm.validateMenuNameUnique, trigger: 'blur' }
+          { min: 1, max: 50, message: '菜单名称长度在1~50个字符之间', trigger: 'blur' }
         ],
         menuType: [
           { required: true, message: '请选择菜单类型', trigger: 'change' }
         ],
         path: [
           { required: true, message: '请输入路由地址', trigger: 'blur' },
-          { max: 200, message: '路由地址长度不超过200个字符', trigger: 'blur' },
-          { validator: vm.validatePathUnique, trigger: 'blur' }
+          { max: 200, message: '路由地址长度不超过200个字符', trigger: 'blur' }
         ],
         component: [
           { required: true, message: '请输入组件路径', trigger: 'blur' },
@@ -141,8 +141,10 @@ export default {
           { max: 100, message: '权限标识长度不超过100个字符', trigger: 'blur' }
         ],
         sort: [
-          { required: true, message: '请输入排序', trigger: 'blur' },
-          { validator: vm.validateSortUnique, trigger: 'blur' }
+          { required: true, message: '请输入排序', trigger: 'blur' }
+        ],
+        status: [
+          { required: true, message: '请选择状态', trigger: 'change' }
         ]
       }
     }
@@ -310,63 +312,6 @@ export default {
         this.$refs.formRef.resetFields()
       }
     },
-
-    // ==================== 校验辅助方法 ====================
-
-    /**
-     * 获取指定 parentId 下的所有兄弟菜单（不含自身）
-     */
-    getSiblings(parentId) {
-      const pid = Number(parentId)
-      return this.flatMenuList.filter(m => {
-        const mParentId = Number(m.parentId)
-        const mId = Number(m.id)
-        const formId = this.form.id ? Number(this.form.id) : null
-        return mParentId === pid && mId !== formId
-      })
-    },
-
-    /**
-     * 校验菜单名称唯一性：同一上级菜单下，菜单名称不能重复
-     */
-    validateMenuNameUnique(rule, value, callback) {
-      if (!value) return callback()
-      const siblings = this.getSiblings(this.form.parentId)
-      const duplicate = siblings.find(m => m.menuName === value.trim())
-      if (duplicate) {
-        callback(new Error(`菜单名称"${value}"已在同级菜单中存在`))
-      } else {
-        callback()
-      }
-    },
-
-    /**
-     * 校验路由地址唯一性：同一上级菜单下，路由地址不能重复
-     */
-    validatePathUnique(rule, value, callback) {
-      if (!value) return callback()
-      const siblings = this.getSiblings(this.form.parentId)
-      const duplicate = siblings.find(m => m.path === value.trim())
-      if (duplicate) {
-        callback(new Error(`路由地址"${value}"已在同级菜单中存在`))
-      } else {
-        callback()
-      }
-    },
-
-    /**
-     * 校验排序唯一性：同一上级菜单下，排序不能相同
-     */
-    validateSortUnique(rule, value, callback) {
-      if (value === null || value === undefined || value === '') return callback()
-      const siblings = this.getSiblings(this.form.parentId)
-      const duplicate = siblings.find(m => Number(m.sort) === Number(value))
-      if (duplicate) {
-        callback(new Error(`排序号"${value}"已在同级菜单中存在（${duplicate.menuName}）`))
-      } else {
-        callback()
-      }
-    }
   }
 }
 </script>

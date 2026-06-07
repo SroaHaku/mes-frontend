@@ -32,7 +32,7 @@ service.interceptors.response.use(
     // 假设后端返回 code !== 200 为错误
     if (res.code !== 200) {
       Message({
-        message: res.msg || '请求失败',
+        message: res.message || '请求失败',
         type: 'error',
         duration: 5 * 1000
       })
@@ -52,7 +52,7 @@ service.interceptors.response.use(
           })
         })
       }
-      return Promise.reject(new Error(res.msg || 'Error'))
+      return Promise.reject(new Error(res.message || 'Error'))
     } else {
       return res
     }

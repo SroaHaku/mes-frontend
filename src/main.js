@@ -8,9 +8,11 @@ import ElementUI from 'element-ui'
 import 'element-ui/lib/theme-chalk/index.css'
 Vue.use(ElementUI)
 
+import authDirective from './directives/auth'
+Vue.use(authDirective)
+
 Vue.config.productionTip = false
 
-// 全局错误处理
 Vue.config.errorHandler = function (err, vm, info) {
   if (err.message && (
     err.message.includes('Navigation cancelled') || 
@@ -29,5 +31,4 @@ const app = new Vue({
   render: h => h(App)
 })
 
-// ✅ 暴露到全局方便调试
 window.app = app
