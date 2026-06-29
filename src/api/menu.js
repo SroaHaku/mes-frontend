@@ -16,6 +16,20 @@ export function getMenuList() {
   })
 }
 
+export function getMenuListIteration() {
+  console.log('开始获取菜单列表...')
+  return request({
+    url: '/sys/menu/getMenuList',
+    method: 'get'
+  }).then(res => {
+    console.log('获取菜单列表成功:', res)
+    return res
+  }).catch(error => {
+    console.error('获取菜单列表失败:', error)
+    return Promise.reject(error)
+  })
+}
+
 // 2. 新增菜单
 export function addMenu(data) {
   return request({
@@ -55,4 +69,19 @@ export function getUserMenuTree() {
 // 刷新菜单（复用getUserMenuTree）
 export function refreshMenuTree() {
   return getUserMenuTree()
+}
+
+export function assignRoleMenu(roleId, menuIds) {
+  return request({
+    url: `/sys/menu/assignMenu/${roleId}`,
+    method: 'post',
+    data: menuIds
+  })
+}
+
+export function getRoleMenuIds(roleId) {
+  return request({
+    url: `/sys/menu/roleMenuIds/${roleId}`,
+    method: 'get'
+  })
 }

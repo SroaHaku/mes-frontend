@@ -11,10 +11,10 @@
 
       <el-table :data="userList" border stripe size="mini" style="width: 100%" v-loading="loading">
         <el-table-column prop="id" label="ID" width="80" align="center"></el-table-column>
-        <el-table-column prop="username" label="用户名" width="150"></el-table-column>
-        <el-table-column prop="realName" label="姓名" width="120"></el-table-column>
-        <el-table-column prop="email" label="邮箱" width="200"></el-table-column>
-        <el-table-column prop="phone" label="手机号" width="140"></el-table-column>
+        <el-table-column prop="username" label="用户名" min-width="120"></el-table-column>
+        <el-table-column prop="realName" label="姓名" min-width="100"></el-table-column>
+        <el-table-column prop="email" label="邮箱" min-width="180"></el-table-column>
+        <el-table-column prop="phone" label="手机号" min-width="130"></el-table-column>
         <el-table-column prop="status" label="状态" width="80" align="center">
           <template slot-scope="scope">
             <el-tag :type="scope.row.status === 1 ? 'success' : 'danger'" size="mini">
@@ -105,7 +105,8 @@
 </template>
 
 <script>
-import { getUserList, addUser, updateUser, deleteUser, assignUserRole, getUserRoleIds, getRoleList } from '@/api/user'
+import { getUserList, addUser, updateUser, deleteUser, assignUserRole, getUserRoleIds } from '@/api/user'
+import { getAllRoles } from '@/api/role'
 
 export default {
   name: 'UserList',
@@ -243,7 +244,20 @@ export default {
       this.currentUserId = row.id
       this.currentUserInfo = `${row.realName || row.username}`
       this.roleDialogVisible = true
+      this.loadRoleList()
       this.loadUserRoles()
+    },
+
+    loadRoleList() {
+      getAllRoles()
+        .then(res => {
+          if (res.code === 200) {
+            this.roleList = res.data || []
+          }
+        })
+        .catch(() => {
+          this.$message.error('获取角色列表失败！')
+        })
     },
 
     loadUserRoles() {
